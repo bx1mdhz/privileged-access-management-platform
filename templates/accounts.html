@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Accounts{% endblock %}
+{% block content %}<h1>Privileged accounts vault inventory</h1>
+<p>Metadata only: vault references and fingerprints. No real secret is stored here.</p>
+<form class="inline" method="get"><input name="q" placeholder="Search username, owner, target" value="{{ request.args.get('q','') }}">
+<select name="account_type"><option value="">any type</option>{% for t in account_types %}<option {% if request.args.get('account_type')==t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+<select name="status"><option value="">any status</option>{% for s in statuses %}<option {% if request.args.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<label><input type="checkbox" name="shared" {% if request.args.get('shared') %}checked{% endif %}> shared only</label>
+<label><input type="checkbox" name="mfa_missing" {% if request.args.get('mfa_missing') %}checked{% endif %}> MFA missing</label>
+<button>Filter</button></form>
+<table><tr><th>Username</th><th>Target</th><th>Type</th><th>Owner</th><th>Vault reference</th><th>MFA</th><th>Shared</th><th>Status</th><th>Risk</th><th>Findings</th></tr>
+{% for a in accounts %}{% set x = assessments[a.id] %}<tr>
+<td><a href="{{ url_for('account_detail', account_id=a.id) }}">{{ a.username }}</a></td>
+<td><a href="{{ url_for('target_detail', target_id=a.target_id) }}">{{ a.target_name }}</a></td>
+<td>{{ a.account_type }}</td><td>{{ a.owner or '—' }}</td><td><code>{{ a.vault_reference or '—' }}</code></td>
+<td>{{ 'yes' if a.mfa_enabled else 'NO' }}</td><td>{{ 'YES' if a.shared else 'no' }}</td>
+<td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
+<td><span class="badge {{ x.band }}">{{ x.risk }}</span></td><td>{{ x.findings|length }}</td></tr>
+{% else %}<tr><td colspan="10">No accounts match.</td></tr>{% endfor %}</table>
+<h2>Add account</h2>
+<form class="form" method="post">
+<label>Username <input name="username" required></label>
+<label>Target <select name="target_id">{% for t in targets %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+<label>Type <select name="account_type">{% for t in account_types %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label>Policy <select name="policy_id"><option value="">(default policy)</option>{% for p in policies %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+<label>Owner <input name="owner"></label>
+<label>Custodian <input name="custodian"></label>
+<label>Vault reference <input name="vault_reference" placeholder="vault://prod/server/admin"></label>
+<label>Secret fingerprint (hex) <input name="secret_fingerprint"></label>
+<label>Rotation interval (days) <input name="rotation_interval_days" type="number" value="90" min="1"></label>
+<label>Last rotated <input name="last_rotated_date" type="date"></label>
+<label>Last used <input name="last_used_date" type="date"></label>
+<fieldset><legend>Flags</legend>
+<label><input type="checkbox" name="mfa_enabled"> MFA enabled</label>
+<label><input type="checkbox" name="shared"> Shared account</label></fieldset>
+<button>Add account</button></form>
+{% endblock %}

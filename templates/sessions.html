@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Sessions{% endblock %}
+{% block content %}<h1>Just-in-time sessions &amp; recordings</h1>
+{% if overdue %}<p class="notice">⚠ {{ overdue|length }} active session(s) past planned end.</p>{% endif %}
+{% if missing %}<p class="error">{{ missing|length }} ended session(s) required recording but have none.</p>{% endif %}
+<form class="inline" method="get"><select name="status"><option value="">any status</option>
+{% for s in statuses %}<option {% if request.args.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button>Filter</button></form>
+<table><tr><th>#</th><th>User</th><th>Account</th><th>Status</th><th>Started</th><th>Planned end</th><th>Duration</th><th>Overrun</th><th>Recording</th><th></th></tr>
+{% for s in sessions %}<tr class="{% if s.overrun %}overdue{% endif %}"><td>#{{ s.id }}</td><td>{{ s.user_name }}</td>
+<td>{{ s.username }} @ {{ s.target_name }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td>
+<td>{{ s.started_at }}</td><td>{{ s.planned_end_at }}</td><td>{{ s.duration_minutes or '—' }} min</td>
+<td>{{ 'YES' if s.overrun else 'no' }}</td><td>{{ 'required' if s.recording_required else 'no' }}</td>
+<td>{% if s.status == 'active' %}<form method="post"><input type="hidden" name="action" value="end">
+<input type="hidden" name="session_id" value="{{ s.id }}"><button>End</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="10">No sessions.</td></tr>{% endfor %}</table>
+<h2>Session recordings (metadata only)</h2>
+<table><tr><th>#</th><th>Session user</th><th>Account</th><th>Storage reference</th><th>Size</th><th>Review</th><th>Reviewed by</th><th></th></tr>
+{% for r in recordings %}<tr><td>#{{ r.id }}</td><td>{{ r.user_name }}</td><td>{{ r.username }} @ {{ r.target_name }}</td>
+<td><code>{{ r.storage_reference }}</code></td><td>{{ r.size_mb }} MB</td>
+<td><span class="badge {{ r.review_status }}">{{ r.review_status }}</span></td><td>{{ r.reviewed_by or '—' }}</td>
+<td>{% if r.review_status == 'pending' %}<form class="inline" method="post"><input type="hidden" name="action" value="review">
+<input type="hidden" name="recording_id" value="{{ r.id }}"><input name="reviewer" placeholder="reviewer" required>
+<select name="review_status"><option>approved</option><option>flagged</option></select><button>Review</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8">No recordings.</td></tr>{% endfor %}</table>
+<h2>Add recording metadata</h2>
+<form class="form" method="post"><input type="hidden" name="action" value="recording">
+<label>Session <select name="session_id">{% for s in sessions %}<option value="{{ s.id }}">#{{ s.id }} {{ s.user_name }} as {{ s.username }}</option>{% endfor %}</select></label>
+<label>Storage reference <input name="storage_reference" placeholder="recordings://pam/2026-12-19/1" required></label>
+<label>Checksum fingerprint (hex) <input name="checksum_fingerprint"></label>
+<label>Size MB <input name="size_mb" type="number" step="0.1" value="0"></label>
+<button>Add recording</button></form>
+{% endblock %}

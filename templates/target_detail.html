@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}{{ target.name }}{% endblock %}
+{% block content %}<h1>{{ target.name }}</h1>
+<p>{{ target.target_type }} · {{ target.hostname }} · {{ target.environment }} ·
+<span class="badge {{ target.criticality }}">{{ target.criticality }}</span> ·
+owner {{ target.owner or '—' }} · {{ target.location }} · <span class="badge {{ target.status }}">{{ target.status }}</span></p>
+{% if target.notes %}<p>{{ target.notes }}</p>{% endif %}
+<form class="inline" method="post"><input type="hidden" name="action" value="status">
+<select name="status">{% for s in statuses %}<option {% if target.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button>Set status</button></form>
+<h2>Privileged accounts on this target</h2>
+<table><tr><th>Username</th><th>Type</th><th>Owner</th><th>MFA</th><th>Shared</th><th>Last rotated</th><th>Risk</th><th>Findings</th></tr>
+{% for a in accounts %}{% set x = assessments[a.id] %}<tr>
+<td><a href="{{ url_for('account_detail', account_id=a.id) }}">{{ a.username }}</a></td><td>{{ a.account_type }}</td>
+<td>{{ a.owner or '—' }}</td><td>{{ 'yes' if a.mfa_enabled else 'NO' }}</td><td>{{ 'YES' if a.shared else 'no' }}</td>
+<td>{{ a.last_rotated_date or 'never' }}</td><td><span class="badge {{ x.band }}">{{ x.risk }}</span></td><td>{{ x.findings|length }}</td></tr>
+{% else %}<tr><td colspan="8">No accounts on this target.</td></tr>{% endfor %}</table>
+<h2>Add account (metadata only — never type a real secret)</h2>
+<form class="form" method="post">
+<label>Username <input name="username" required></label>
+<label>Type <select name="account_type">{% for t in account_types %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label>Policy <select name="policy_id"><option value="">(default policy)</option>{% for p in policies %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+<label>Owner <input name="owner"></label>
+<label>Custodian <input name="custodian"></label>
+<label>Vault reference <input name="vault_reference" placeholder="vault://prod/server/admin"></label>
+<label>Secret fingerprint (hex) <input name="secret_fingerprint" placeholder="a1b2c3d4e5f6"></label>
+<label>Rotation interval (days) <input name="rotation_interval_days" type="number" value="90" min="1"></label>
+<label>Last rotated <input name="last_rotated_date" type="date"></label>
+<label>Last used <input name="last_used_date" type="date"></label>
+<fieldset><legend>Flags</legend>
+<label><input type="checkbox" name="mfa_enabled"> MFA enabled</label>
+<label><input type="checkbox" name="shared"> Shared account</label></fieldset>
+<button>Add account</button></form>
+{% endblock %}

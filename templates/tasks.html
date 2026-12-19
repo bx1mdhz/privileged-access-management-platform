@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Remediation tasks{% endblock %}
+{% block content %}<h1>Remediation tasks</h1>
+<form class="inline" method="get"><select name="status"><option value="">any status</option>
+{% for s in statuses %}<option {% if request.args.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button>Filter</button></form>
+<form method="post" style="margin-bottom:1rem"><input type="hidden" name="action" value="generate">
+<button>Generate tasks from current findings</button></form>
+<table><tr><th>Severity</th><th>Title</th><th>Account</th><th>Assignee</th><th>Due</th><th>Status</th><th></th></tr>
+{% for t in tasks %}<tr class="{% if t.due_date and t.due_date < today and t.status in ('open','in_progress') %}overdue{% endif %}">
+<td><span class="badge {{ t.severity }}">{{ t.severity }}</span></td><td>{{ t.title }}<br><small>{{ t.detail }}</small></td>
+<td>{{ t.username or '—' }}{% if t.target_name %} @ {{ t.target_name }}{% endif %}</td>
+<td>{{ t.assignee or '—' }}</td><td>{{ t.due_date or '—' }}</td>
+<td><span class="badge {{ t.status }}">{{ t.status }}</span></td>
+<td><form class="inline" method="post"><input type="hidden" name="action" value="status">
+<input type="hidden" name="task_id" value="{{ t.id }}">
+<select name="status">{% for s in statuses %}<option {% if t.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button>Set</button></form></td></tr>
+{% else %}<tr><td colspan="7">No tasks.</td></tr>{% endfor %}</table>
+<h2>Add task</h2>
+<form class="form" method="post"><input type="hidden" name="action" value="create">
+<label>Title <input name="title" required></label>
+<label>Detail <input name="detail"></label>
+<label>Severity <select name="severity">{% for s in severities %}<option>{{ s }}</option>{% endfor %}</select></label>
+<label>Assignee <input name="assignee"></label>
+<label>Due date <input name="due_date" type="date"></label>
+<button>Add task</button></form>
+{% endblock %}

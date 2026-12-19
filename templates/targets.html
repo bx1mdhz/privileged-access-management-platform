@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Targets{% endblock %}
+{% block content %}<h1>Targets / systems</h1>
+<form class="inline" method="get"><input name="q" placeholder="Search name, host, owner" value="{{ request.args.get('q','') }}">
+<select name="criticality"><option value="">any criticality</option>{% for c in criticalities %}<option {% if request.args.get('criticality')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+<select name="status"><option value="">any status</option>{% for s in ('active','maintenance','retired') %}<option {% if request.args.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button>Filter</button></form>
+<table><tr><th>Name</th><th>Type</th><th>Host</th><th>Env</th><th>Criticality</th><th>Owner</th><th>Accounts</th><th>Status</th></tr>
+{% for t in targets %}<tr><td><a href="{{ url_for('target_detail', target_id=t.id) }}">{{ t.name }}</a></td><td>{{ t.target_type }}</td>
+<td>{{ t.hostname }}</td><td>{{ t.environment }}</td><td><span class="badge {{ t.criticality }}">{{ t.criticality }}</span></td>
+<td>{{ t.owner or '—' }}</td><td>{{ counts.get(t.id, 0) }}</td><td><span class="badge {{ t.status }}">{{ t.status }}</span></td></tr>
+{% else %}<tr><td colspan="8">No targets yet.</td></tr>{% endfor %}</table>
+<h2>Add target</h2>
+<form class="form" method="post">
+<label>Name <input name="name" required></label>
+<label>Type <select name="target_type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label>Hostname <input name="hostname"></label>
+<label>Environment <select name="environment">{% for e in environments %}<option>{{ e }}</option>{% endfor %}</select></label>
+<label>Criticality <select name="criticality">{% for c in criticalities %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label>Owner <input name="owner"></label>
+<label>Location <input name="location"></label>
+<label>Notes <input name="notes"></label>
+<button>Add target</button></form>
+{% endblock %}

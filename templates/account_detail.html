@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% block title %}{{ account.username }}{% endblock %}
+{% block content %}<h1>{{ account.username }} <small>@ {{ account.target_name }}</small></h1>
+<div class="cards">
+<div class="card"><span>Risk score</span><strong>{{ assessment.risk }}/100</strong><em>{{ assessment.band }}</em></div>
+<div class="card"><span>Type / status</span><strong>{{ account.account_type }}</strong><em>{{ account.status }}</em></div>
+<div class="card {% if account.mfa_enabled %}ok{% else %}bad{% endif %}"><span>MFA</span><strong>{{ 'enabled' if account.mfa_enabled else 'MISSING' }}</strong></div>
+<div class="card {% if account.shared %}bad{% else %}ok{% endif %}"><span>Shared</span><strong>{{ 'YES' if account.shared else 'no' }}</strong></div>
+<div class="card"><span>Rotation age</span><strong>{{ assessment.rotation_age if assessment.rotation_age is not none else 'never' }}</strong><em>next due {{ next_due or '—' }}</em></div>
+<div class="card"><span>Days since used</span><strong>{{ assessment.days_unused if assessment.days_unused is not none else 'never' }}</strong></div>
+</div>
+<p>Owner {{ account.owner or '—' }} · custodian {{ account.custodian or '—' }} ·
+policy {{ policy.name if policy else '(none)' }} · vault reference <code>{{ account.vault_reference or '—' }}</code> ·
+fingerprint <code>{{ account.secret_fingerprint or '—' }}</code></p>
+{% if account.notes %}<p>{{ account.notes }}</p>{% endif %}
+<h2>Policy findings</h2>
+<table><tr><th>Severity</th><th>Check</th><th>Detail</th><th>Fix</th></tr>
+{% for f in assessment.findings %}<tr><td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td>
+<td>{{ f.title }}</td><td>{{ f.detail }}</td><td>{{ f.hint }}</td></tr>
+{% else %}<tr><td colspan="4">No findings — this account follows its policy. 🎉</td></tr>{% endfor %}</table>
+<div class="grid">
+<section><h2>Request just-in-time access</h2>
+<form class="form" method="post"><input type="hidden" name="action" value="request">
+<label>Requester <input name="requester" required></label>
+<label>Reason <input name="reason" required></label>
+<label>Minutes <input name="requested_minutes" type="number" value="60" min="1"></label>
+<label>Type <select name="request_type">{% for t in request_types %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label>Ticket <input name="ticket_ref"></label>
+<button>Request access</button></form></section>
+<section><h2>Record rotation</h2>
+<form class="form" method="post"><input type="hidden" name="action" value="rotate">
+<label>Date <input name="rotation_date" type="date" value="{{ today }}"></label>
+<label>Method <select name="method">{% for m in rotation_methods %}<option>{{ m }}</option>{% endfor %}</select></label>
+<label>Performed by <input name="performed_by"></label>
+<label>New fingerprint (hex) <input name="new_fingerprint"></label>
+<fieldset><label><input type="checkbox" name="verified"> Verified after rotation</label></fieldset>
+<button>Record rotation</button></form></section>
+</div>
+<h2>Update account</h2>
+<form class="form" method="post"><input type="hidden" name="action" value="update">
+<label>Owner <input name="owner" value="{{ account.owner }}"></label>
+<label>Custodian <input name="custodian" value="{{ account.custodian }}"></label>
+<label>Vault reference <input name="vault_reference" value="{{ account.vault_reference }}"></label>
+<label>Status <select name="status">{% for s in statuses %}<option {% if account.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+<fieldset><legend>Flags</legend>
+<label><input type="checkbox" name="mfa_enabled" {% if account.mfa_enabled %}checked{% endif %}> MFA enabled</label>
+<label><input type="checkbox" name="shared" {% if account.shared %}checked{% endif %}> Shared</label></fieldset>
+<button>Save</button></form>
+<h2>Rotation history</h2>
+<table><tr><th>Date</th><th>Method</th><th>Status</th><th>Verified</th><th>By</th></tr>
+{% for r in rotations %}<tr><td>{{ r.rotation_date }}</td><td>{{ r.method }}</td>
+<td><span class="badge {{ r.status }}">{{ r.status }}</span></td><td>{{ 'yes' if r.verified else 'no' }}</td><td>{{ r.performed_by }}</td></tr>
+{% else %}<tr><td colspan="5">No rotations recorded.</td></tr>{% endfor %}</table>
+<h2>Sessions</h2>
+<table><tr><th>User</th><th>Status</th><th>Started</th><th>Duration</th><th>Overrun</th></tr>
+{% for s in sessions %}<tr><td>{{ s.user_name }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td>
+<td>{{ s.started_at }}</td><td>{{ s.duration_minutes or '—' }} min</td><td>{{ 'YES' if s.overrun else 'no' }}</td></tr>
+{% else %}<tr><td colspan="5">No sessions yet.</td></tr>{% endfor %}</table>
+<h2>Remediation tasks</h2>
+<table><tr><th>Severity</th><th>Title</th><th>Status</th><th>Due</th></tr>
+{% for t in tasks %}<tr><td><span class="badge {{ t.severity }}">{{ t.severity }}</span></td><td>{{ t.title }}</td>
+<td><span class="badge {{ t.status }}">{{ t.status }}</span></td><td>{{ t.due_date or '—' }}</td></tr>
+{% else %}<tr><td colspan="4">No tasks.</td></tr>{% endfor %}</table>
+{% endblock %}

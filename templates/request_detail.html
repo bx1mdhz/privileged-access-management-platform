@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Request #{{ req.id }}{% endblock %}
+{% block content %}<h1>Request #{{ req.id }} <span class="badge {{ req.status }}">{{ req.status }}</span></h1>
+<p><strong>{{ req.requester }}</strong> wants <strong>{{ req.username }}</strong> @ {{ req.target_name }}
+({{ req.request_type }}, {{ req.requested_minutes }} minutes{% if req.ticket_ref %}, ticket {{ req.ticket_ref }}{% endif %})</p>
+<p>Reason: {{ req.reason }}</p>
+<p>Requested {{ req.requested_at }}{% if req.decided_at %} · decided {{ req.decided_at }} by {{ req.approver }}{% endif %}
+{% if req.expires_at %} · approval expires {{ req.expires_at }}{% endif %}</p>
+{% if req.decision_note %}<p>Decision note: {{ req.decision_note }}</p>{% endif %}
+{% if req.status == 'pending' %}
+<div class="grid">
+<section><h2>Approve</h2><form class="form" method="post"><input type="hidden" name="action" value="approve">
+<label>Approver (not the requester) <input name="approver" required></label>
+<label>Note <input name="note"></label><button>Approve</button></form></section>
+<section><h2>Reject</h2><form class="form" method="post"><input type="hidden" name="action" value="reject">
+<label>Approver <input name="approver" required></label>
+<label>Note <input name="note"></label><button class="danger">Reject</button></form></section>
+</div>{% endif %}
+{% if req.status == 'approved' %}
+<h2>Start just-in-time session</h2>
+<form class="form" method="post"><input type="hidden" name="action" value="start">
+<label>Source IP <input name="source_ip" placeholder="10.10.4.25"></label>
+<button>Start session</button></form>{% endif %}
+{% if req.status in ('pending','approved') %}
+<form method="post" style="margin-top:1rem"><input type="hidden" name="action" value="cancel">
+<button class="danger">Cancel request</button></form>{% endif %}
+<h2>Sessions from this request</h2>
+<table><tr><th>User</th><th>Status</th><th>Started</th><th>Duration</th></tr>
+{% for s in sessions %}<tr><td>{{ s.user_name }}</td><td>{{ s.status }}</td><td>{{ s.started_at }}</td><td>{{ s.duration_minutes or '—' }} min</td></tr>
+{% else %}<tr><td colspan="4">No session started yet.</td></tr>{% endfor %}</table>
+{% endblock %}

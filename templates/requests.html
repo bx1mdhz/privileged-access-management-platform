@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Access requests{% endblock %}
+{% block content %}<h1>Access requests &amp; approvals</h1>
+<form class="inline" method="get"><select name="status"><option value="">any status</option>
+{% for s in statuses %}<option {% if request.args.get('status')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button>Filter</button></form>
+<table><tr><th>#</th><th>Requester</th><th>Account</th><th>Type</th><th>Minutes</th><th>Ticket</th><th>Status</th><th>Approver</th><th>Requested</th></tr>
+{% for r in requests %}<tr><td><a href="{{ url_for('request_detail', request_id=r.id) }}">#{{ r.id }}</a></td>
+<td>{{ r.requester }}</td><td>{{ r.username }} @ {{ r.target_name }}</td><td>{{ r.request_type }}</td>
+<td>{{ r.requested_minutes }}</td><td>{{ r.ticket_ref or '—' }}</td>
+<td><span class="badge {{ r.status }}">{{ r.status }}</span></td><td>{{ r.approver or '—' }}</td><td>{{ r.requested_at }}</td></tr>
+{% else %}<tr><td colspan="9">No requests.</td></tr>{% endfor %}</table>
+<h2>New request</h2>
+<form class="form" method="post">
+<label>Account <select name="account_id">{% for a in accounts %}<option value="{{ a.id }}">{{ a.username }} @ {{ a.target_name }}</option>{% endfor %}</select></label>
+<label>Requester <input name="requester" required></label>
+<label>Reason <input name="reason" required></label>
+<label>Minutes <input name="requested_minutes" type="number" value="60" min="1"></label>
+<label>Type <select name="request_type">{% for t in request_types %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label>Ticket <input name="ticket_ref"></label>
+<button>Request access</button></form>
+{% endblock %}

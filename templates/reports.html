@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Reports{% endblock %}
+{% block content %}<h1>Reports <small>({{ today }})</small></h1>
+<div class="cards">
+<div class="card"><span>Health</span><strong>{{ m.health_score }}/100</strong><em>{{ m.health_band }}</em></div>
+<div class="card"><span>Findings</span><strong>{{ m.findings }}</strong></div>
+<div class="card"><span>Requests (30 d)</span><strong>{{ activity.requests }}</strong><em>{{ activity.requests_rejected }} rejected</em></div>
+<div class="card"><span>Sessions (30 d)</span><strong>{{ activity.sessions }}</strong><em>{{ activity.session_minutes }} minutes</em></div>
+<div class="card"><span>Rotations (30 d)</span><strong>{{ activity.rotations }}</strong><em>{{ activity.rotations_failed }} failed</em></div>
+</div>
+<h2>Downloads (metadata only, no secrets)</h2>
+<ul>
+<li><a href="{{ url_for('download_report') }}">Full Markdown report</a></li>
+<li><a href="{{ url_for('download_csv', kind='accounts') }}">Accounts CSV</a></li>
+<li><a href="{{ url_for('download_csv', kind='findings') }}">Findings CSV</a></li>
+<li><a href="{{ url_for('download_csv', kind='requests') }}">Requests CSV</a></li>
+<li><a href="{{ url_for('download_csv', kind='sessions') }}">Sessions CSV</a></li>
+<li><a href="{{ url_for('download_csv', kind='tasks') }}">Tasks CSV</a></li>
+</ul>
+<h2>All findings</h2>
+<table><tr><th>Severity</th><th>Check</th><th>Account</th><th>Detail</th><th>Fix</th></tr>
+{% for f in findings %}<tr><td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td><td>{{ f.title }}</td>
+<td><a href="{{ url_for('account_detail', account_id=f.account_id) }}">{{ f.username }}</a> @ {{ f.target_name }}</td>
+<td>{{ f.detail }}</td><td>{{ f.hint }}</td></tr>
+{% else %}<tr><td colspan="5">No findings. 🎉</td></tr>{% endfor %}</table>
+{% endblock %}

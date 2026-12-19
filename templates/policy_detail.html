@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}{{ policy.name }}{% endblock %}
+{% block content %}<h1>{{ policy.name }}{% if policy.is_default %} <span class="badge ok">default</span>{% endif %}</h1>
+<p>{{ policy.description }}</p>
+<form class="form" method="post">
+<label>Max session minutes <input name="max_session_minutes" type="number" value="{{ policy.max_session_minutes }}" min="1"></label>
+<label>Rotation max age days <input name="rotation_max_age_days" type="number" value="{{ policy.rotation_max_age_days }}" min="1"></label>
+<label>Dormant after days <input name="dormant_days" type="number" value="{{ policy.dormant_days }}" min="1"></label>
+<fieldset><legend>Rules</legend>
+<label><input type="checkbox" name="mfa_required" {% if policy.mfa_required %}checked{% endif %}> MFA required</label>
+<label><input type="checkbox" name="approval_required" {% if policy.approval_required %}checked{% endif %}> Approval required</label>
+<label><input type="checkbox" name="recording_required" {% if policy.recording_required %}checked{% endif %}> Recording required</label>
+<label><input type="checkbox" name="allow_shared" {% if policy.allow_shared %}checked{% endif %}> Allow shared accounts</label></fieldset>
+<button>Save policy</button></form>
+<h2>Accounts on this policy</h2>
+<table><tr><th>Username</th><th>Target</th><th>Type</th><th>Status</th></tr>
+{% for a in accounts %}<tr><td><a href="{{ url_for('account_detail', account_id=a.id) }}">{{ a.username }}</a></td>
+<td>{{ a.target_name }}</td><td>{{ a.account_type }}</td><td>{{ a.status }}</td></tr>
+{% else %}<tr><td colspan="4">No accounts use this policy directly.</td></tr>{% endfor %}</table>
+{% endblock %}

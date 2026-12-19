@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard <small>({{ today }})</small></h1>
+<div class="cards">
+<div class="card {% if m.health_score >= 85 %}ok{% elif m.health_score >= 65 %}warn{% else %}bad{% endif %}"><span>Platform health</span><strong>{{ m.health_score }}/100</strong><em>{{ m.health_band }}</em></div>
+<div class="card"><span>Targets</span><strong>{{ m.targets }}</strong></div>
+<div class="card"><span>Privileged accounts</span><strong>{{ m.active_accounts }}</strong><em>{{ m.accounts }} total</em></div>
+<div class="card {% if m.shared_accounts %}bad{% else %}ok{% endif %}"><span>Shared accounts</span><strong>{{ m.shared_accounts }}</strong></div>
+<div class="card {% if m.mfa_missing %}bad{% else %}ok{% endif %}"><span>MFA missing</span><strong>{{ m.mfa_missing }}</strong></div>
+<div class="card {% if m.rotation_overdue %}warn{% else %}ok{% endif %}"><span>Rotation overdue</span><strong>{{ m.rotation_overdue }}</strong></div>
+<div class="card {% if m.dormant %}warn{% else %}ok{% endif %}"><span>Dormant</span><strong>{{ m.dormant }}</strong></div>
+<div class="card"><span>Findings</span><strong>{{ m.findings }}</strong><em>{{ m.findings_by_severity.critical }} critical · {{ m.findings_by_severity.high }} high</em></div>
+<div class="card {% if m.pending_requests %}warn{% endif %}"><span>Pending requests</span><strong>{{ m.pending_requests }}</strong></div>
+<div class="card"><span>Active sessions</span><strong>{{ m.active_sessions }}</strong><em>{{ m.session_overruns }} overrun(s)</em></div>
+<div class="card {% if m.sessions_missing_recording %}bad{% else %}ok{% endif %}"><span>Missing recordings</span><strong>{{ m.sessions_missing_recording }}</strong><em>{{ m.recordings_pending_review }} pending review</em></div>
+<div class="card {% if m.overdue_tasks %}warn{% endif %}"><span>Open tasks</span><strong>{{ m.open_tasks }}</strong><em>{{ m.overdue_tasks }} overdue</em></div>
+</div>
+{% if overdue_sessions %}<p class="notice">⚠ {{ overdue_sessions|length }} active session(s) past their planned end — end or terminate them.</p>{% endif %}
+<div class="grid">
+<section><h2>Highest-risk accounts</h2>
+<table><tr><th>Account</th><th>Target</th><th>Risk</th><th>Findings</th></tr>
+{% for a in m.top_risky %}<tr><td><a href="{{ url_for('account_detail', account_id=a.account.id) }}">{{ a.account.username }}</a></td>
+<td>{{ a.account.target_name }}</td><td><span class="badge {{ a.band }}">{{ a.risk }} {{ a.band }}</span></td><td>{{ a.findings|length }}</td></tr>
+{% else %}<tr><td colspan="4">No accounts yet. Load the DEMO data.</td></tr>{% endfor %}</table>
+<h2>Risk distribution</h2>
+{% for band, count in distribution.items() %}<div class="bar-row"><span>{{ band }}</span>
+<div class="bar-track"><div class="bar-fill {% if band in ('critical','high') %}bad{% elif band == 'medium' %}warn{% else %}ok{% endif %}" style="width:{{ (count * 100 / (m.active_accounts or 1))|round }}%"></div></div><span>{{ count }}</span></div>{% endfor %}
+</section>
+<section><h2>Top findings</h2>
+<table><tr><th>Severity</th><th>Check</th><th>Account</th></tr>
+{% for f in findings %}<tr><td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td><td>{{ f.title }}</td>
+<td><a href="{{ url_for('account_detail', account_id=f.account_id) }}">{{ f.username }}</a> @ {{ f.target_name }}</td></tr>
+{% else %}<tr><td colspan="3">No findings. 🎉</td></tr>{% endfor %}</table>
+<h2>Pending approvals</h2>
+<table><tr><th>Requester</th><th>Account</th><th>Type</th><th></th></tr>
+{% for r in pending %}<tr><td>{{ r.requester }}</td><td>{{ r.username }} @ {{ r.target_name }}</td><td>{{ r.request_type }}</td>
+<td><a href="{{ url_for('request_detail', request_id=r.id) }}">decide</a></td></tr>
+{% else %}<tr><td colspan="4">Nothing waiting.</td></tr>{% endfor %}</table>
+</section></div>
+<h2>Recent audit</h2>
+<table><tr><th>Time</th><th>Action</th><th>Detail</th></tr>
+{% for row in audit %}<tr><td>{{ row.ts }}</td><td>{{ row.action }}</td><td>{{ row.detail }}</td></tr>{% endfor %}</table>
+{% endblock %}

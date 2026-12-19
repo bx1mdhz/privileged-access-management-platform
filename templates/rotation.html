@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Rotation{% endblock %}
+{% block content %}<h1>Password rotation schedule <small>({{ today }})</small></h1>
+<table><tr><th>Account</th><th>Target</th><th>Last rotated</th><th>Age</th><th>Interval</th><th>Next due</th><th>Status</th></tr>
+{% for r in schedule %}<tr class="{% if r.overdue %}overdue{% endif %}">
+<td><a href="{{ url_for('account_detail', account_id=r.account.id) }}">{{ r.account.username }}</a></td>
+<td>{{ r.account.target_name }}</td><td>{{ r.account.last_rotated_date or 'never' }}</td>
+<td>{{ r.age_days if r.age_days is not none else '—' }} d</td><td>{{ r.account.rotation_interval_days }} d</td>
+<td>{{ r.due_date or '—' }}</td><td>{% if r.overdue %}<span class="badge critical">overdue</span>{% else %}<span class="badge ok">ok</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7">No active accounts.</td></tr>{% endfor %}</table>
+<h2>Rotation history</h2>
+<table><tr><th>Date</th><th>Account</th><th>Method</th><th>Status</th><th>Verified</th><th>By</th></tr>
+{% for e in events %}<tr><td>{{ e.rotation_date }}</td><td>{{ e.username }} @ {{ e.target_name }}</td>
+<td>{{ e.method }}</td><td><span class="badge {{ e.status }}">{{ e.status }}</span></td>
+<td>{{ 'yes' if e.verified else 'no' }}</td><td>{{ e.performed_by }}</td></tr>
+{% else %}<tr><td colspan="6">No rotation events.</td></tr>{% endfor %}</table>
+{% endblock %}
